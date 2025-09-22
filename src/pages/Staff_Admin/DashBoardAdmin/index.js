@@ -3,15 +3,97 @@ import { useNavigate } from 'react-router-dom';
 import './index.css';
 import Header from "../Header";
 
+
 function DashboardAdmin() {
   const navigate = useNavigate();
+  const [totalProducts, setTotalProducts] = React.useState(0);
+  const [todayProfit, setTodayProfit] = React.useState(0);
+  const [CODProfit, setCODProfit] = React.useState(0);
+  const [canceledOrders, setCanceledOrders] = React.useState(0);
+  const [completedOrders, setCompletedOrders] = React.useState(0);
 
-  const navigasiTransaksi = () => {
-    navigate('/Transaksi'); // Navigasi ke halaman transaksi
+
+  const fetchTotalProducts = async () => {
+    try {
+      const response = await fetch('https://vjay-chuang.vercel.app/products/total');
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error fetching total products:', error);
+      return 0;
+    }
   };
-  const navigasiEtalaseAdmin = () => {
-    navigate('/EtalaseAdmin'); // Navigasi ke halaman transaksi
+
+
+  const fetchTodayProfit = async () => {
+    try {
+      const response = await fetch('https://vjay-chuang.vercel.app/orders');
+      const data = await response.json();
+  
+      // Filter data untuk status "accepted" dan jumlahkan totalnya
+      const acceptedOrders = data.filter(order => order.status.toLowerCase() === "accepted");
+      const totalProfit = acceptedOrders.reduce((sum, order) => sum + order.total, 0);
+  
+      return { total: totalProfit }; // Mengembalikan objek agar konsisten dengan format existing
+    } catch (error) {
+      console.error('Error fetching today profit:', error);
+      return { total: 0 }; // Kembalikan format default jika ada error
+    }
   };
+  
+  
+
+
+  const fetchCODProfit = async () => {
+    try {
+      const response = await fetch('https://vjay-chuang.vercel.app/orders/profit/COD');
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error fetching COD profit:', error);
+      return 0;
+    }
+  };
+
+
+  const fetchCanceledOrders = async () => {
+    try {
+      const response = await fetch('https://vjay-chuang.vercel.app/orders/canceled');
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error fetching canceled orders:', error);
+      return 0;
+    }
+  };
+
+
+  const fetchCompletedOrders = async () => {
+    try {
+      const response = await fetch('https://vjay-chuang.vercel.app/orders/completed');
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error fetching completed orders:', error);
+      return 0;
+    }
+  };
+
+
+  React.useEffect(() => {
+    fetchTotalProducts().then(setTotalProducts);
+    fetchTodayProfit().then(setTodayProfit);
+    fetchCODProfit().then(setCODProfit);
+    fetchCanceledOrders().then(setCanceledOrders);
+    fetchCompletedOrders().then(setCompletedOrders);
+  },[]);
+
+
+  function formatToRupiah(number) {
+    return `Rp ${number?.toLocaleString('id-ID')}`;
+  }
+ 
+
 
   return (
     <div className="background">
@@ -24,6 +106,7 @@ function DashboardAdmin() {
             <i className="fas fa-box fa-2x"></i>
             <div>
               <h3 className="text-lg font-bold">Jumlah Produk</h3>
+              <p>{totalProducts?.totalProducts}</p>
             </div>
           </div>
         </div>
@@ -32,7 +115,7 @@ function DashboardAdmin() {
             <i className="fas fa-dollar-sign fa-2x"></i>
             <div>
               <h3 className="text-lg font-bold">Pendapatan / Hari ini</h3>
-              <p>16.483.000Rp</p>
+              <p>{formatToRupiah(todayProfit?.total)}</p>
             </div>
           </div>
         </div>
@@ -41,7 +124,7 @@ function DashboardAdmin() {
             <i className="fas fa-truck fa-2x"></i>
             <div>
               <h3 className="text-lg font-bold">Transaksi COD</h3>
-              <p>18.295.000Rp</p>
+              <p>{formatToRupiah(CODProfit?.total)}</p>
             </div>
           </div>
         </div>
@@ -50,16 +133,7 @@ function DashboardAdmin() {
             <i className="fas fa-times-circle fa-2x"></i>
             <div>
               <h3 className="text-lg font-bold">Transaksi Cancelled</h3>
-              <p>4 Cancelled</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gray-300 text-black p-4 rounded">
-          <div className="flex items-center space-x-2">
-            <i className="fas fa-shopping-cart fa-2x"></i>
-            <div>
-              <h3 className="text-lg font-bold">In Cart</h3>
-              <p>10</p>
+              <p>{canceledOrders} Cancelled</p>
             </div>
           </div>
         </div>
@@ -68,16 +142,7 @@ function DashboardAdmin() {
             <i className="fas fa-check-circle fa-2x"></i>
             <div>
               <h3 className="text-lg font-bold">Transaksi Selesai</h3>
-              <p>13 Sukses</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gray-300 text-black p-4 rounded col-span-3">
-          <div className="flex items-center space-x-2">
-            <i className="fas fa-comments fa-2x"></i>
-            <div>
-              <h3 className="text-lg font-bold">Customer</h3>
-              <p>5 Comments</p>
+              <p>{completedOrders} Sukses</p>
             </div>
           </div>
         </div>
@@ -85,5 +150,6 @@ function DashboardAdmin() {
     </div>
   );
 }
+
 
 export default DashboardAdmin;

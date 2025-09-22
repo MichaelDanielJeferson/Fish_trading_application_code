@@ -1,30 +1,116 @@
-#navbar{
-    position: fixed;
-    top: 0;
-    left: 0;
+/* Reset margin and padding to make everything full-width */
+html, body, .background {
+    margin: 0;
+    padding: 0;
     width: 100%;
-    height: 60px;
-    z-index: 1000;
-}
-
-.container{
-    padding-left: 20px;
-    padding-right: 20px;
-}
-
-.text-lg{
+    height: 100%;
+    overflow-y: auto;
+  }
+  
+  /* Body and background to be full-screen */
+  body {
+    font-family: 'Roboto', sans-serif;
+  }
+  
+  .background {
+    background-color: #f4f6f9;
+    height: 100%;
+    width: 100%;
+  }
+  
+  /* Remove padding on the container and make sure header is full-width */
+  .header-title {
+    background-color: #1d4ed8;
+    width: 100%;
+    padding-top: 20px;
+    padding-bottom: 20px;
+    box-sizing: border-box;
+  }
+  
+  .header-title h1 {
     color: white;
-}
-
-.space-x-4{
+    font-size: 1.2rem;
+    margin: 0;
+  }
+  
+  .header-title nav a {
     color: white;
-    display: flex;
-}
-
-.grid{
+    font-weight: 600;
+    text-decoration: none;
+  }
+  
+  .header-title nav a:hover {
+    color: #d1d5db;
+  }
+  
+  .header-title nav button {
+    background: none;
+    border: none;
     color: white;
-}
-
-.fas{
-    font-size: 20px;
-}
+    cursor: pointer;
+  }
+  
+  .header-title nav button:hover {
+    color: #d1d5db;
+  }
+  
+  /* Grid styling for the content */
+  .scrollable-container {
+    overflow-y: auto;
+    max-height: 75vh;
+    width: 100%;
+    padding: 0;
+  }
+  
+  .grid {
+    display: grid;
+  }
+  
+  .grid-cols-7 {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  
+  .border {
+    border-width: 1px;
+  }
+  
+  .p-2 {
+    padding: 0.5rem;
+  }
+  
+  .mb-4 {
+    margin-bottom: 1rem;
+  }
+  
+  .bg-blue-500 {
+    background-color: #3b82f6;
+  }
+  
+  .bg-blue-100 {
+    background-color: #eff6ff;
+  }
+  
+  .text-white {
+    color: white;
+  }
+  
+  .text-center {
+    text-align: center;
+  }
+  
+  .text-lg {
+    font-size: 1.125rem;
+  }
+  
+  .font-semibold {
+    font-weight: 600;
+  }
+  
+  .border-b {
+    border-bottom-width: 1px;
+  }
+  
+  .pb-4 {
+    padding-bottom: 1rem;
+  }
+  

@@ -1,91 +1,161 @@
 import React, { useState, useEffect } from "react";
+import { useLocation, useNavigate } from 'react-router-dom';
 import "./index.css";
 
-function Checkout2() {
+const Checkout2 = () => {
+  const navigate = useNavigate();
+  const { state } = useLocation();
   const [orders, setOrders] = useState([]);
   const userId = localStorage.getItem("userId");
+  const nomorRekeningBank = "9576845632";
+  const nomorWhatsApp = "081390901212";
 
-  const fetchProductDetails = async (productId) => {
+  const handleLogout = () => {
+    // Menghapus semua data sesi pengguna
+    localStorage.clear();
+    
+    // Arahkan ke halaman login dan hapus riwayat
+    navigate("/", { replace: true });
+  };
+
+  // Mengambil data yang dikirim dari halaman Checkout
+  const { paymentOption, shippingOption, totalPrice, orderId, shippingCost } = state || {};
+
+  const fetchDetailProduk = async (productId) => {
     try {
-      const response = await fetch(`https://joki-chuang.vercel.app/products/${productId}`);
-      const productData = await response.json();
-      return productData;
+      const response = await fetch(`https://vjay-chuang.vercel.app/products/${productId}`);
+      const dataProduk = await response.json();
+      return dataProduk;
     } catch (error) {
-      console.error("Error fetching product details:", error);
+      console.error("Error saat mengambil detail produk:", error);
     }
   };
 
   useEffect(() => {
-    const fetchOrders = async () => {
+    const fetchPesanan = async () => {
       try {
-        const response = await fetch("https://joki-chuang.vercel.app/orders");
+        const response = await fetch("https://vjay-chuang.vercel.app/orders");
         if (response.ok) {
           const data = await response.json();
-          const userOrders = data.filter((order) => order.userId === userId);
+          const pesananUser = data.filter((pesanan) => pesanan.userId === userId);
 
-          for (const order of userOrders) {
-            for (const product of order.products) {
-              const productDetails = await fetchProductDetails(product.productId);
-              product.name = productDetails.name;
-              product.image = productDetails.image;
-              product.price = productDetails.price; // Hanya perbarui nama, gambar, dan harga
+          // Menambahkan detail produk pada setiap pesanan
+          for (const pesanan of pesananUser) {
+            // pesanan.total += pesanan.ongkir;
+            for (const produk of pesanan.products) {
+              const detailProduk = await fetchDetailProduk(produk.productId);
+              produk.name = detailProduk.name;
+              produk.image = detailProduk.image;
+              produk.price = detailProduk.price;
+              produk.total = detailProduk.price * produk.quantity;
             }
           }
-          setOrders(userOrders);
+          setOrders(pesananUser);
         }
       } catch (error) {
-        console.error("Error:", error);
+        console.error("Error saat mengambil pesanan:", error);
       }
     };
 
-    fetchOrders();
+    fetchPesanan();
   }, [userId]);
 
   return (
-    <div className="background">
-      <header className="header-title">
-        <div className="container mx-auto flex justify-between items-center">
-          <h1 className="text-lg font-bold">
-            WELCOME TO FROZEN FISH SALES AND ORDERING SYSTEM
-          </h1>
-          <nav className="space-x-4">
-            <a href="/Dashboard" className="hover:underline">Home</a>
-            <a href="/History" className="hover:underline">History</a>
-            <a href="#" className="hover:underline">Etalase</a>
-            <a href="#"><i className="fas fa-shopping-cart cart-icon"></i></a>
-            <a href="#"><i className="fas fa-user-circle" /></a>
+    <div className="checkout-container">
+      <header className="header">
+        <div className="header-content">
+          <h1 className="title-page">Sistem Pemesanan dan Penjualan Ikan Beku</h1>
+          <nav className="header-nav">
+            <a href="/Dashboard">
+              Dashboard
+            </a>
+            <a href="/History">
+              Riwayat
+            </a>
+            <a>
+              Etalase
+            </a>
+            <a href="/Etalase">
+              <i className="fas fa-shopping-cart cart-icon"></i>
+            </a>
+            <a>
+              <i class="fas fa-box"></i>
+            </a>
+            <button 
+              onClick={handleLogout} 
+              className="hover:underline text-white"
+            >
+              <i className="fas fa-sign-out-alt"></i>
+            </button>
           </nav>
         </div>
       </header>
-      <div className="p-8 bg-blue-700 scrollable-container">
-        <div className="grid grid-cols-5 gap-4 text-center text-lg font-semibold mb-4">
-          <div className="bg-blue-500 p-2">Gambar Produk</div>
-          <div className="bg-blue-500 p-2">Nama</div>
-          <div className="bg-blue-500 p-2">Kuantitas</div>
-          <div className="bg-blue-500 p-2">Price</div>
-        </div>
-
-        {orders.map((order) =>
-          order.products.map((product, index) => (
-            <div key={index} className="grid grid-cols-5 gap-4 items-center text-center mb-4">
-              <div className="flex justify-center">
-                <img
-                  alt={`Image of ${product.name}`}
-                  className="rounded-full"
-                  height={100}
-                  src={product.image}
-                  width={100}
-                />
+      
+      <div className="main-content">
+        {orders.map((pesanan) => (
+          <div key={pesanan._id} className="order-container">
+            <h2>ID Pesanan: {pesanan._id}</h2>
+            <div className="order-table">
+              <div className="order-header-row">
+                <div>Gambar Produk</div>
+                <div>Nama Produk</div>
+                <div>Kuantitas</div>
+                <div>Harga (Rp)</div>
+                <div>Total (Rp)</div>
               </div>
-              <div>{product.name}</div>
-              <div>{product.quantity}</div>
-              <div>{product.price}</div>
+
+              {pesanan.products.map((produk, index) => (
+                <div key={index} className="order-row">
+                  <div className="image-product">
+                    <img
+                      alt={`Gambar dari ${produk.name}`}
+                      className="img-product"
+                      src={produk.image}
+                    />
+                  </div>
+                  <div>{produk.name}</div>
+                  <div>{produk.quantity}</div>
+                  <div>{produk.price ? produk.price.toLocaleString() : "0"}</div>
+                  <div>{produk.total ? produk.total.toLocaleString() : "0"}</div>
+                </div>
+              ))}
+
+              <div className="summary-section">
+                <div className="summary-row">
+                  <span className="entity">Ongkos Kirim</span>
+                  <span className="entity">Total Biaya</span>
+                </div>
+                <div className="summary-row-values">
+                  <div>Rp. {pesanan.ongkir ? pesanan.ongkir.toLocaleString() : "0"}</div>
+                  <div>Rp. {pesanan.total ? pesanan.total.toLocaleString() : "0"}</div>
+                </div>
+              </div>
+
+              <div className="payment-section">
+                <div className="payment-header">Metode Pembayaran</div>
+                <text className="header-data" id="metode-pembayaran">{pesanan.metodePembayaran}</text>
+                <div className="header-data">
+                  {(() => {
+                    if (pesanan.metodePembayaran === "Bank Transfer") {
+                      return (
+                        <>
+                          <div className="keterangan">Silakan lakukan transfer ke rekening ini atas nama Chuang Jonathan</div>
+                          <div>Rekening Bank: {nomorRekeningBank}</div>
+                          <div>WhatsApp: {nomorWhatsApp}</div>
+                        </>
+                      );
+                    } else if (pesanan.metodePembayaran === "COD") {
+                      return <div>WhatsApp: {nomorWhatsApp}</div>;
+                    }
+                  })()}
+                </div>
+              </div>
             </div>
-          ))
-        )}
+          </div>
+        ))}
       </div>
     </div>
   );
-}
+};
 
 export default Checkout2;

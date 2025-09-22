@@ -10,6 +10,9 @@ function Register() {
     password: "",
   });
   const navigate = useNavigate();
+  const handleBack = () => {
+    navigate(-1); // Kembali ke halaman sebelumnya
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -40,7 +43,7 @@ function Register() {
         setFormData({ username: "", email: "", password: "" });
   
         setTimeout(() => {
-          navigate("/login");
+          navigate(-1);
         }, 2000);
       } else {
         const errorData = await response.json();
@@ -80,7 +83,7 @@ function Register() {
           </h2>
           <p className="text-white mb-6">
             Already have an account on this website?{" "}
-            <Link to="/login" className="underline">Log in</Link>
+            <button onClick={handleBack}>Log in</button>
           </p>
           <form onSubmit={handleSubmit}>
             <input

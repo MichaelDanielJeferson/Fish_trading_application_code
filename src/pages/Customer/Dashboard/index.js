@@ -6,39 +6,62 @@ function Dashboard() {
   const navigate = useNavigate();
   const menuProductRef = useRef(null);
   const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]); // State untuk menyimpan data pesanan
   const [notification, setNotification] = useState(""); // State untuk notifikasi modal
 
+  const handleLogout = () => {
+    // Menghapus semua data sesi pengguna
+    localStorage.clear();
+    
+    // Arahkan ke halaman login dan hapus riwayat
+    navigate("/", { replace: true });
+  };
+
   const handleEtalase = (product) => {
-    // Set quantity default menjadi 1 saat produk pertama kali dimasukkan ke keranjang
-    const productWithQuantity = { 
-      ...product, 
-      quantity: 1 
-    };
-  
-    // Ambil keranjang yang ada di localStorage atau buat keranjang baru jika belum ada
     const storedCart = JSON.parse(localStorage.getItem("cart")) || [];
   
-    // Menambahkan productId ke dalam objek produk
-    const productWithId = {
-      ...productWithQuantity,
-      productId: product._id // Menyimpan productId
+    // Hitung jumlah produk ini yang sudah ada di keranjang
+    const existingCartItem = storedCart.find(item => item.productId === product._id);
+    const totalInCart = existingCartItem ? existingCartItem.quantity : 0;
+  
+    // Cek stok yang tersisa
+    const remainingStock = product.stock - totalInCart;
+  
+    if (remainingStock <= 0) {
+      // Tampilkan notifikasi jika stok habis atau tidak cukup
+      setNotification(`Stok produk ikan ${product.name} habis! Tidak bisa menambahkan ke keranjang.`);
+      return; // Hentikan eksekusi
+    }
+  
+    // Tambahkan produk ke keranjang
+    const productWithQuantity = {
+      ...product,
+      quantity: 1, // Set jumlah awal 1 untuk setiap penambahan
     };
   
-    // Masukkan produk dengan productId ke dalam keranjang
-    storedCart.push(productWithId);
+    if (existingCartItem) {
+      // Update jumlah jika produk sudah ada di keranjang
+      existingCartItem.quantity += 1;
+    } else {
+      // Tambahkan produk baru ke keranjang
+      const productWithId = {
+        ...productWithQuantity,
+        productId: product._id,
+      };
+      storedCart.push(productWithId);
+    }
   
-    // Simpan keranjang yang sudah terupdate ke localStorage
+    // Simpan kembali keranjang ke localStorage
     localStorage.setItem("cart", JSON.stringify(storedCart));
   
-    // Tampilkan notifikasi modal
+    // Tampilkan notifikasi sukses
     setNotification(`Produk ${product.name} telah dimasukkan ke keranjang!`);
-  };  
+  };
+  
 
   useEffect(() => {
-    // Scroll to the top when the component mounts
     window.scrollTo(0, 0);
 
-    // Fetch products from the API
     const fetchProducts = async () => {
       try {
         const response = await fetch('https://vjay-chuang.vercel.app/products');
@@ -49,13 +72,38 @@ function Dashboard() {
       }
     };
 
+    const fetchOrders = async () => {
+      try {
+        const response = await fetch('https://vjay-chuang.vercel.app/orders'); // Ganti URL dengan endpoint API pesanan
+        const data = await response.json();
+        setOrders(data); // Set state dengan data pesanan
+      } catch (error) {
+        console.error("Error fetching orders:", error);
+      }
+    };
+
     fetchProducts();
+    fetchOrders(); // Panggil API pesanan
   }, []);
 
   const scrollToMenuProduct = () => {
     if (menuProductRef.current) {
       menuProductRef.current.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const getAffordableFishCount = () => {
+    if (products.length === 0) return 0;
+    const averagePrice = products.reduce((sum, product) => sum + product.price, 0) / products.length;
+    const thresholdPrice = averagePrice * 0.85;
+    return products.filter(product => product.price < thresholdPrice).length;
+  };
+
+  const getUniqueSubscribersCount = () => {
+    // Dapatkan semua userId yang ada di data pesanan
+    const uniqueUserIds = new Set(orders.map(order => order.userId));
+    // Jumlah pelanggan unik adalah ukuran dari Set
+    return uniqueUserIds.size;
   };
 
   return (
@@ -79,8 +127,14 @@ function Dashboard() {
               <i className="fas fa-shopping-cart cart-icon"></i>
             </a>
             <a href="/Checkout2">
-              <i className="fas fa-user-circle" />
+            <i class="fas fa-box"></i>
             </a>
+            <button 
+              onClick={handleLogout} 
+              className="hover:underline text-white"
+            >
+              <i className="fas fa-sign-out-alt"></i>
+            </button>
           </nav>
         </div>
       </header>
@@ -101,20 +155,20 @@ function Dashboard() {
         </button>
         <div className="grid grid-cols-4 gap-4 text-center">
           <div className="bg-blue-700 py-4 rounded">
-            <p className="text-2xl font-bold">20++</p>
-            <p>Penjualan</p>
+            <p className="iklan">{orders.length}</p>
+            <p className="iklan">Penjualan</p>
           </div>
           <div className="bg-blue-700 py-4 rounded">
-            <p className="text-2xl font-bold">6</p>
-            <p>Jenis Ikan</p>
+            <p className="iklan">{products.length}</p>
+            <p className="iklan">Jenis Ikan</p>
           </div>
           <div className="bg-blue-700 py-4 rounded">
-            <p className="text-2xl font-bold">20++</p>
-            <p>Berlangganan</p>
+            <p className="iklan">{getUniqueSubscribersCount()}</p>
+            <p className="iklan">Berlangganan</p>
           </div>
           <div className="bg-blue-700 py-4 rounded">
-            <p className="text-2xl font-bold">15%</p>
-            <p>Lebih Murah</p>
+            <p className="iklan">{getAffordableFishCount()} Produk</p>
+            <p className="iklan">15% Lebih Murah</p>
           </div>
         </div>
       </main>
@@ -134,13 +188,13 @@ function Dashboard() {
         </div>
       )}
 
-      <div ref={menuProductRef}>
+      <div ref={menuProductRef}  id="header-produk">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {products.map((product) => (
             <div key={product._id} className="relative">
               <img
                 alt={product.name}
-                className="w-full h-auto border-4 border-gray-300"
+                className="gambar-produk-ikan"
                 height={100}
                 src={product.image} 
                 width={100}

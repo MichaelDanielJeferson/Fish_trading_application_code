@@ -1,22 +1,35 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 import "./index.css";
 
 function Etalase() {
   const navigate = useNavigate();
   const [cart, setCart] = useState([]);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const handleLogout = () => {
+    localStorage.clear();
+    navigate("/", { replace: true });
+  };
 
   useEffect(() => {
-    // Ambil data keranjang dari localStorage setiap kali halaman dimuat
     const storedCart = JSON.parse(localStorage.getItem("cart")) || [];
     setCart(storedCart);
   }, []);
 
   const incrementQuantity = (index) => {
     const newCart = [...cart];
-    newCart[index].quantity += 1;
-    setCart(newCart);
-    localStorage.setItem("cart", JSON.stringify(newCart)); // Simpan perubahan ke localStorage
+    if (newCart[index].quantity < newCart[index].stock) {
+      newCart[index].quantity += 1;
+      setCart(newCart);
+      localStorage.setItem("cart", JSON.stringify(newCart));
+    } else {
+      setModalMessage(
+        `Jumlah stok untuk ${newCart[index].name} adalah ${newCart[index].stock}`
+      );
+      setIsModalVisible(true);
+    }
   };
 
   const decrementQuantity = (index) => {
@@ -24,43 +37,63 @@ function Etalase() {
     if (newCart[index].quantity > 1) {
       newCart[index].quantity -= 1;
       setCart(newCart);
-      localStorage.setItem("cart", JSON.stringify(newCart)); // Simpan perubahan ke localStorage
+      localStorage.setItem("cart", JSON.stringify(newCart));
     }
   };
 
   const removeProduct = (index) => {
     const newCart = cart.filter((_, i) => i !== index);
     setCart(newCart);
-    localStorage.setItem("cart", JSON.stringify(newCart)); // Simpan perubahan ke localStorage
+    localStorage.setItem("cart", JSON.stringify(newCart));
   };
 
   const handleCheckout = () => {
-    navigate('/Checkout', {
-      state: { cart }
+    navigate("/Checkout", {
+      state: { cart },
     });
+  };
+
+  const closeModal = () => {
+    setIsModalVisible(false);
+    setModalMessage("");
   };
 
   return (
     <div>
-      <header className="bg-blue-700 text-white text-center py-4">
-        <h1 className="text-xl font-bold">
-          WELCOME TO FROZEN FISH SALES AND ORDERING SYSTEM
-        </h1>
+      <header className="bg-blue-800 py-4" id="navbar">
+        <div className="container mx-auto flex justify-between items-center">
+          <h1 className="text-lg font-bold">
+            WELCOME TO FROZEN FISH SALES AND ORDERING SYSTEM
+          </h1>
+          <nav className="space-x-4">
+            <a href="/Dashboard" className="hover:underline">Home</a>
+            <a href="/History" className="hover:underline">History</a>
+            <text>Etalase</text>
+            <a href="/Etalase">
+              <i className="fas fa-shopping-cart cart-icon"></i>
+            </a>
+            <a href="/Checkout2">
+              <i className="fas fa-box"></i>
+            </a>
+            <button
+              onClick={handleLogout}
+              className="hover:underline text-white"
+            >
+              <i className="fas fa-sign-out-alt"></i>
+            </button>
+          </nav>
+        </div>
       </header>
-      <nav className="bg-blue-700 text-white flex justify-end space-x-4 py-2 px-4">
-        <a className="hover:underline" href="#">Home</a>
-        <a className="hover:underline" href="#">Testimonial</a>
-        <a className="hover:underline" href="#">History</a>
-        <a className="hover:underline" href="#">Etalase</a>
-        <i className="fas fa-user-circle text-2xl"></i>
-      </nav>
       <main className="py-8">
         {cart.length === 0 ? (
           <p className="text-center text-lg">Keranjang Anda kosong.</p>
         ) : (
           <div className="flex flex-wrap justify-center">
             {cart.map((product, index) => (
-              <div key={index} className="bg-white p-4 m-4 rounded shadow-lg text-center">
+              <div
+                key={index}
+                className="bg-white p-4 m-4 rounded shadow-lg text-center"
+              >
                 <img
                   alt={`Image of ${product.name}`}
                   className="rounded-full"
@@ -109,6 +142,21 @@ function Etalase() {
           </div>
         )}
       </main>
+
+      {/* Modal */}
+      {isModalVisible && (
+        <div className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-50 flex justify-center items-center z-50">
+          <div className="bg-white p-6 rounded shadow-lg max-w-sm text-center">
+            <p className="text-xl font-semibold text-black-600">{modalMessage}</p>
+            <button
+              className="bg-blue-600 text-white px-4 py-2 rounded mt-4"
+              onClick={closeModal}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
